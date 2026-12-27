@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#2f6f5e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Палитра — Учёт посещаемости v4</title>
+<style>
+  :root {
+    --bg: #f6f4f0;
+    --card: #ffffff;
+    --text: #1f2421;
+    --muted: #66706a;
+    --line: #e5e1d8;
+    --accent: #2f6f5e;
+    --accent-soft: #e6f1ed;
+    --ok: #1f7a4c;
+    --ok-bg: #e7f6ee;
+    --warn: #9a6700;
+    --warn-bg: #fff6df;
+    --bad: #b42318;
+    --bad-bg: #feeceb;
+    --vk: #0077ff;
+    --max: #5b46e8;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(246, 244, 240, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 14px 10px;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .sync-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #9ca3af;
+  }
+  .sync-pill.local .sync-dot { background: var(--ok); }
+  .sync-pill.cloud .sync-dot { background: var(--vk); }
+  .sync-pill.pending .sync-dot { background: var(--warn); }
+  .sync-pill.error .sync-dot { background: var(--bad); }
+  .sync-pill.cloud { background: #e8f2ff; color: var(--vk); border-color: #bdd8ff; }
+  .sync-pill.error { background: var(--bad-bg); color: var(--bad); border-color: #f6c4c0; }
+  .sync-pill.pending { background: var(--warn-bg); color: var(--warn); border-color: #f3d58d; }
+  .date-bar {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .date-btn {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .date-input {
+    flex: 1;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .groups-scroll {
+    margin-top: 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .group-chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .group-chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  main { padding: 12px 14px; max-width: 720px; margin: 0 auto; }
+  .stats-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pill {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-weight: 600;
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .search-input {
+    flex: 1;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 0 12px;
+    height: 42px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-ok { background: var(--ok-bg); color: var(--ok); border-color: #b7e4cb; }
+  .btn-warn { background: var(--warn-bg); color: var(--warn); border-color: #f3d58d; }
+  .btn-bad { background: var(--bad-bg); color: var(--bad); border-color: #f6c4c0; }
+  .btn-vk { background: #e8f2ff; color: var(--vk); border-color: #bdd8ff; }
+  .btn-max { background: #efedff; color: var(--max); border-color: #cfc8ff; }
+  .btn-active-pay { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .card.status-booked { border-left: 4px solid var(--accent); }
+  .card.status-present { border-left: 4px solid var(--ok); background: #fcfdfb; }
+  .card.status-skip { border-left: 4px solid var(--warn); }
+  .card.status-absent { border-left: 4px solid var(--bad); }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .child-name { font-size: 16px; font-weight: 700; }
+  .parent-name { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .meta-row {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .dots { display: inline-flex; gap: 4px; align-items: center; }
+  .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    background: transparent;
+  }
+  .dot.filled { background: var(--accent); }
+  .dot.warn { border-color: var(--warn); background: var(--warn); }
+  .dot.bad { border-color: var(--bad); background: transparent; }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .b-muted { background: #efede7; color: var(--muted); }
+  .b-pay { background: #e8f2ff; color: var(--vk); }
+  .actions {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .actions .btn { height: 38px; font-size: 12px; }
+  .pay-actions {
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .pay-actions .btn { height: 34px; font-size: 11px; padding: 0 6px; }
+  .contacts-row {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .contacts-row .btn { height: 32px; font-size: 12px; padding: 0 10px; }
+  nav.bottom {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    z-index: 30;
+  }
+  .nav-btn {
+    border: none; background: transparent;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    padding: 4px 2px; cursor: pointer;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+    background: var(--card); border-radius: 20px 20px 0 0; padding: 16px;
+  }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 12px; font-size: 14px; font-family: inherit; background: #fff;
+  }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .switch-row:last-child { border-bottom: none; }
+  .toast {
+    position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+    background: #1f2421; color: #fff; padding: 9px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s; z-index: 60;
+  }
+  .toast.show { opacity: 1; }
+  .hint-box {
+    background: var(--accent-soft);
+    border: 1px solid #c6dfd6;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .summary-box {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .summary-box .num { font-size: 18px; font-weight: 700; margin-top: 2px; }
+</style>
+<link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22%D0%9F%D0%B0%D0%BB%D0%B8%D1%82%D1%80%D0%B0%20v4%22%2C%22short_name%22%3A%22%D0%9F%D0%B0%D0%BB%D0%B8%D1%82%D1%80%D0%B0%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f6f4f0%22%2C%22theme_color%22%3A%22%232f6f5e%22%7D" />
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <div>
+      <h1>Палитра <span class="badge b-ok">v4</span></h1>
+      <button class="sync-pill local" id="syncBadge" onclick="setTab('settings')">
+        <span class="sync-dot"></span>
+        <span id="syncText">Сохранено на телефоне</span>
+      </button>
+    </div>
+    <button class="btn btn-primary" onclick="openStudentModal()">+ Ученик</button>
+  </div>
+  <div class="date-bar">
+    <button class="date-btn" onclick="shiftWeek(-1)" title="Предыдущее воскресенье">‹</button>
+    <input type="date" id="dateInput" class="date-input" onchange="onDateChange(this.value)" />
+    <button class="date-btn" onclick="shiftWeek(1)" title="Следующее воскресенье">›</button>
+    <button class="btn" onclick="goNearestSunday()">Вс</button>
+  </div>
+  <div class="groups-scroll" id="groupChips"></div>
+</header>
+
+<main id="appMain"></main>
+
+<nav class="bottom">
+  <button class="nav-btn active" data-tab="attendance" onclick="setTab('attendance')"><span>Явка</span></button>
+  <button class="nav-btn" data-tab="summary" onclick="setTab('summary')"><span>Сводка</span></button>
+  <button class="nav-btn" data-tab="renew" onclick="setTab('renew')"><span>Продлить</span></button>
+  <button class="nav-btn" data-tab="settings" onclick="setTab('settings')"><span>База</span></button>
+</nav>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SEED_STATE = {"students": [{"id": "s_junior1_1", "group": "junior1", "child": "Вероника Елизарьева", "parent": "Елена Елизарьева", "vk": "https://vk.com/id54930671", "phone": "", "plan": "pack4", "balance": 2, "freeSkipsLeft": 1, "buyDate": "18.10.2026", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_2", "group": "junior1", "child": "Лиза Васик", "parent": "Ольга Васик", "vk": "https://vk.com/lesnaya_helga", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_3", "group": "junior1", "child": "Александра Varakina", "parent": "Varakina Varakina", "vk": "https://vk.ru/varakina90", "phone": "", "plan": "pack4", "balance": 0, "freeSkipsLeft": 0, "buyDate": "04.10.2026", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "skip_free", "deducted": "none", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_4", "group": "junior1", "child": "Александра Кандрашева", "parent": "Катя Кандрашева", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_5", "group": "junior1", "child": "Ксюша Уварова", "parent": "Дарья Уварова", "vk": "https://vk.com/dara_uvarova", "phone": "", "plan": "pack4", "balance": 0, "freeSkipsLeft": 1, "buyDate": "04.10.2026", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_6", "group": "junior1", "child": "Юстина Ю", "parent": "Екатерина Ю", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_7", "group": "junior1", "child": "Ульяна Кобелева", "parent": "Яна Кобелева", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_8", "group": "junior1", "child": "Дарья Гедерт", "parent": "Алия Гедерт", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior1_9", "group": "junior1", "child": "Валерия Иссаева", "parent": "Елена Иссаева", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_10", "group": "junior2", "child": "Вика Крылова", "parent": "Инна Крылова", "vk": "", "phone": "", "plan": "pack4", "balance": 1, "freeSkipsLeft": 1, "buyDate": "11.10.2026", "trial": false, "attendance": {"2026-10-11": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_11", "group": "junior2", "child": "Ева Торопова", "parent": "Елена Торопова", "vk": "https://vk.com/id329308079", "phone": "79208509083", "plan": "pack4", "balance": 0, "freeSkipsLeft": 0, "buyDate": "04.10.2026", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "skip_free", "deducted": "none", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_12", "group": "junior2", "child": "Дана Тулегенова", "parent": "Марина Тулегенова", "vk": "https://vk.com/id540332838", "phone": "", "plan": "pack4", "balance": 3, "freeSkipsLeft": 1, "buyDate": "01.04.2026", "trial": false, "attendance": {"2026-12-20": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_13", "group": "junior2", "child": "Арина Хромова", "parent": "Виктория Хромова", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": true, "attendance": {"2026-10-18": {"status": "skip_free", "deducted": "none", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_14", "group": "junior2", "child": "Анна Иванова", "parent": "Екатерина Иванова", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_15", "group": "junior2", "child": "Михаил Тимко", "parent": "Алла Тимко", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_16", "group": "junior2", "child": "Дарина", "parent": "Ирина", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": true, "attendance": {}, "payments": {}}, {"id": "s_junior2_17", "group": "junior2", "child": "Варвара Беляева", "parent": "Елена Беляева", "vk": "", "phone": "", "plan": "pack4", "balance": 2, "freeSkipsLeft": 1, "buyDate": "13.12.2026", "trial": false, "attendance": {"2026-10-11": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_junior2_18", "group": "junior2", "child": "Ника Кунина", "parent": "Анастасия Викторовна", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {}, "payments": {}}, {"id": "s_senior_19", "group": "senior", "child": "Анастасия Солматова", "parent": "Светлана Солманова", "vk": "https://vk.com/id59686302", "phone": "79208509083", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-18": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_senior_20", "group": "senior", "child": "Катя Спирина", "parent": "Анастасия Спирина", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_senior_21", "group": "senior", "child": "Сафина Гумирова", "parent": "Анастасия гумирова", "vk": "", "phone": "", "plan": "pack4", "balance": 0, "freeSkipsLeft": 1, "buyDate": "04.10.2026", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-20": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_senior_22", "group": "senior", "child": "Аня Ступакова", "parent": "Ксения Ступакова", "vk": "https://vk.com/id11952222", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "absent", "deducted": "none", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_senior_23", "group": "senior", "child": "Эмин", "parent": "Людмила П.", "vk": "", "phone": "", "plan": "pack4", "balance": 1, "freeSkipsLeft": 0, "buyDate": "04.10.2026", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "skip_free", "deducted": "none", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "pack", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_senior_24", "group": "senior", "child": "Саша", "parent": "Анна Евсеева", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-11": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-10-18": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_senior_25", "group": "senior", "child": "Василиса", "parent": "Панкова", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": true, "attendance": {"2026-12-20": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_senior_26", "group": "senior", "child": "Айдар", "parent": "Ирина", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": true, "attendance": {}, "payments": {}}, {"id": "s_carpet_27", "group": "carpet", "child": "Алла", "parent": "Екатерина Латыпова", "vk": "https://vk.com/id411886271", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {}, "payments": {}}, {"id": "s_carpet_28", "group": "carpet", "child": "Катя Порошина", "parent": "Юлия Порошина", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_carpet_29", "group": "carpet", "child": "Оля Порошина", "parent": "Юлия Порошина", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}, "2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_carpet_30", "group": "carpet", "child": "Саша Евсеева", "parent": "Анна Евсеева", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-10-04": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}, {"id": "s_carpet_31", "group": "carpet", "child": "влада", "parent": "Наталья  (Макс)", "vk": "", "phone": "", "plan": "single", "balance": 1, "freeSkipsLeft": 1, "buyDate": "", "trial": false, "attendance": {"2026-12-13": {"status": "present", "deducted": "single", "time": "00:00", "source": "import"}}, "payments": {}}], "selectedDate": "2026-12-20", "activeGroup": "junior1", "activeTab": "attendance"};
+
+const STORAGE_KEY = 'palitra_studio_v4_seeded';
+const LEGACY_KEYS = ['palitra_studio_v3_seeded', 'palitra_studio_v2_seeded'];
+const CLOUD_CFG_KEY = 'palitra_cloud_cfg_v4';
+const IDB_NAME = 'palitra_studio_db_v4';
+const IDB_STORE = 'snapshots';
+const IDB_KEY = 'current_state';
+
+const GROUPS = [
+  { id: 'junior1', label: 'Младшая' },
+  { id: 'junior2', label: '2 младшая' },
+  { id: 'senior', label: 'Старшие' },
+  { id: 'carpet', label: 'Ковровая вышивка' },
+  { id: 'all', label: 'Все' }
+];
+
+const PAY_LABELS = {
+  cash: 'Нал',
+  transfer: 'Перевод',
+  unpaid: 'Не оплачено'
+};
+
+function normalizeState(rawState) {
+  const s = JSON.parse(JSON.stringify(rawState || SEED_STATE));
+  if (!Array.isArray(s.students)) s.students = [];
+  s.students.forEach(st => {
+    if (!st.attendance || typeof st.attendance !== 'object') st.attendance = {};
+    if (!st.payments || typeof st.payments !== 'object') st.payments = {};
+    if (typeof st.defaultPrice !== 'number') st.defaultPrice = 0;
+  });
+  if (!s.selectedDate) s.selectedDate = nextSundayISO();
+  if (!s.activeGroup) s.activeGroup = 'junior1';
+  if (!s.activeTab) s.activeTab = 'attendance';
+  if (!s.updatedAt) s.updatedAt = new Date().toISOString();
+  return s;
+}
+
+// ===== IndexedDB helpers =====
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key) {
+  try {
+    const db = await openIDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function idbSet(key, val) {
+  try {
+    const db = await openIDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const req = tx.objectStore(IDB_STORE).put(val, key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ===== Cloud config =====
+function loadCloudCfg() {
+  try {
+    const raw = localStorage.getItem(CLOUD_CFG_KEY) || localStorage.getItem('palitra_cloud_cfg_v3');
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { endpoint: '', token: '', autoSync: false, lastCloudSync: '', lastError: '' };
+}
+let cloudCfg = loadCloudCfg();
+function saveCloudCfg() {
+  localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+}
+
+let syncTimer = null;
+function updateSyncBadge(mode, label) {
+  const pill = document.getElementById('syncBadge');
+  const txt = document.getElementById('syncText');
+  if (!pill || !txt) return;
+  pill.className = `sync-pill ${mode}`;
+  txt.textContent = label;
+}
+
+function formatTimeShort(isoOrDate) {
+  const d = isoOrDate ? new Date(isoOrDate) : new Date();
+  return isNaN(d.getTime()) ? '' : d.toTimeString().slice(0, 5);
+}
+
+function nextSundayISO(fromDate = new Date()) {
+  const d = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+  const day = d.getDay();
+  const diff = (7 - day) % 7;
+  d.setDate(d.getDate() + diff);
+  return toISO(d);
+}
+function toISO(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function formatRuDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${d}.${m}.${y}`;
+}
+function formatRub(n) {
+  return `${Number(n || 0).toLocaleString('ru-RU')} ₽`;
+}
+
+function loadLocalStorageState() {
+  const keys = [STORAGE_KEY, ...LEGACY_KEYS];
+  for (const k of keys) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.students)) return normalizeState(parsed);
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+let state = loadLocalStorageState() || normalizeState(SEED_STATE);
+let searchQuery = '';
+let payFilter = 'all'; // all | unpaid | cash | transfer
+
+function saveState(opts = { skipCloud: false }) {
+  state.updatedAt = new Date().toISOString();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+  idbSet(IDB_KEY, state).then(ok => {
+    const t = formatTimeShort(state.updatedAt);
+    if (cloudCfg.endpoint && cloudCfg.autoSync && !opts.skipCloud) {
+      updateSyncBadge('pending', `Сохранено (${t}) · отправка…`);
+      scheduleCloudPush();
+    } else if (ok) {
+      updateSyncBadge('local', `На телефоне · ${t}`);
+    } else {
+      updateSyncBadge('local', `localStorage · ${t}`);
+    }
+  });
+}
+
+function scheduleCloudPush() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => pushToCloud(true), 1500);
+}
+
+async function pushToCloud(silent = false) {
+  if (!cloudCfg.endpoint) {
+    if (!silent) showToast('Укажите адрес личного хранилища во вкладке «База»');
+    return;
+  }
+  updateSyncBadge('pending', 'Синхронизация…');
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (cloudCfg.token) headers['Authorization'] = `Bearer ${cloudCfg.token}`;
+    const res = await fetch(cloudCfg.endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ app: 'palitra_v4', updatedAt: state.updatedAt, state })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cloudCfg.lastCloudSync = new Date().toISOString();
+    cloudCfg.lastError = '';
+    saveCloudCfg();
+    updateSyncBadge('cloud', `В облаке · ${formatTimeShort(cloudCfg.lastCloudSync)}`);
+    if (!silent) showToast('Сохранено в личное хранилище');
+  } catch (err) {
+    cloudCfg.lastError = err.message || 'Ошибка сети';
+    saveCloudCfg();
+    updateSyncBadge('error', 'Локально (нет связи с облаком)');
+    if (!silent) showToast('Не удалось отправить в облако: ' + cloudCfg.lastError);
+  }
+}
+
+async function pullFromCloud(silent = false) {
+  if (!cloudCfg.endpoint) {
+    if (!silent) showToast('Сначала укажите адрес личного хранилища');
+    return;
+  }
+  updateSyncBadge('pending', 'Загрузка из облака…');
+  try {
+    const headers = {};
+    if (cloudCfg.token) headers['Authorization'] = `Bearer ${cloudCfg.token}`;
+    const res = await fetch(cloudCfg.endpoint, { method: 'GET', headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = await res.json();
+    const remoteState = payload.state || payload;
+    if (!remoteState || !Array.isArray(remoteState.students)) throw new Error('Неверный формат ответа');
+    const localTs = Date.parse(state.updatedAt || 0) || 0;
+    const remoteTs = Date.parse(remoteState.updatedAt || payload.updatedAt || 0) || 0;
+    if (!silent || remoteTs > localTs) {
+      state = normalizeState(remoteState);
+      saveState({ skipCloud: true });
+      cloudCfg.lastCloudSync = new Date().toISOString();
+      cloudCfg.lastError = '';
+      saveCloudCfg();
+      renderGroupChips();
+      render();
+      updateSyncBadge('cloud', `Загружено · ${formatTimeShort(cloudCfg.lastCloudSync)}`);
+      if (!silent) showToast('База загружена из облака');
+    } else {
+      updateSyncBadge('cloud', `Актуально · ${formatTimeShort(localTs)}`);
+    }
+  } catch (err) {
+    cloudCfg.lastError = err.message || 'Ошибка сети';
+    saveCloudCfg();
+    updateSyncBadge('error', 'Ошибка загрузки из облака');
+    if (!silent) showToast('Ошибка: ' + cloudCfg.lastError);
+  }
+}
+
+async function bootstrapStorage() {
+  const idbState = await idbGet(IDB_KEY);
+  const lsState = loadLocalStorageState();
+  if (idbState && Array.isArray(idbState.students)) {
+    const normIdb = normalizeState(idbState);
+    const idbTs = Date.parse(normIdb.updatedAt || 0) || 0;
+    const lsTs = Date.parse(lsState?.updatedAt || 0) || 0;
+    if (idbTs >= lsTs) {
+      state = normIdb;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+  } else if (lsState) {
+    state = lsState;
+    await idbSet(IDB_KEY, state);
+  } else {
+    await idbSet(IDB_KEY, state);
+  }
+  const t = formatTimeShort(state.updatedAt);
+  if (cloudCfg.endpoint && cloudCfg.lastCloudSync) {
+    updateSyncBadge('cloud', `В облаке · ${formatTimeShort(cloudCfg.lastCloudSync)}`);
+  } else {
+    updateSyncBadge('local', `На телефоне · ${t}`);
+  }
+  renderGroupChips();
+  render();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function setTab(tab) {
+  state.activeTab = tab;
+  saveState();
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  render();
+}
+
+function setGroup(gid) {
+  state.activeGroup = gid;
+  saveState();
+  renderGroupChips();
+  render();
+}
+
+function onDateChange(val) {
+  if (!val) return;
+  state.selectedDate = val;
+  saveState();
+  render();
+}
+
+function shiftWeek(delta) {
+  const [y, m, d] = state.selectedDate.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + delta * 7);
+  state.selectedDate = toISO(dt);
+  document.getElementById('dateInput').value = state.selectedDate;
+  saveState();
+  render();
+}
+
+function goNearestSunday() {
+  state.selectedDate = nextSundayISO();
+  document.getElementById('dateInput').value = state.selectedDate;
+  saveState();
+  render();
+}
+
+function renderGroupChips() {
+  const wrap = document.getElementById('groupChips');
+  wrap.innerHTML = GROUPS.map(g => {
+    const count = g.id === 'all' ? state.students.length : state.students.filter(s => s.group === g.id).length;
+    return `<button class="group-chip ${state.activeGroup === g.id ? 'active' : ''}" onclick="setGroup('${g.id}')">${g.label} (${count})</button>`;
+  }).join('');
+}
+
+function getStatusRank(st) {
+  const rec = st.attendance && st.attendance[state.selectedDate];
+  if (!rec) return 3;
+  if (rec.status === 'booked') return 0;
+  if (rec.status === 'present') return 1;
+  if (rec.status === 'skip_free' || rec.status === 'skip_burned') return 2;
+  return 4;
+}
+
+function markAttendance(studentId, action) {
+  const st = state.students.find(s => s.id === studentId);
+  if (!st) return;
+  const iso = state.selectedDate;
+  st.attendance = st.attendance || {};
+  const prev = st.attendance[iso];
+
+  if (prev) {
+    if (prev.deducted === 'pack' && st.plan === 'pack4') st.balance += 1;
+    if (prev.deducted === 'free_skip' && st.plan === 'pack4') st.freeSkipsLeft = 1;
+  }
+
+  const nowTime = new Date().toTimeString().slice(0, 5);
+
+  if (action === 'booked') {
+    st.attendance[iso] = { status: 'booked', deducted: 'none', time: nowTime, source: 'vk_poll' };
+    showToast(`${st.child}: записан`);
+  } else if (action === 'present') {
+    if (st.plan === 'pack4') {
+      if (st.balance <= 0) {
+        openRenewPrompt(st, 'present');
+        return;
+      }
+      st.balance -= 1;
+      st.attendance[iso] = { status: 'present', deducted: 'pack', time: nowTime };
+    } else {
+      st.attendance[iso] = { status: 'present', deducted: 'single', time: nowTime };
+    }
+    showToast(`${st.child}: пришёл`);
+  } else if (action === 'skip') {
+    if (st.plan === 'pack4') {
+      if (st.freeSkipsLeft > 0) {
+        st.freeSkipsLeft = 0;
+        st.attendance[iso] = { status: 'skip_free', deducted: 'free_skip', time: nowTime };
+        showToast(`${st.child}: пропуск без сгорания (1/1)`);
+      } else {
+        if (st.balance <= 0) {
+          openRenewPrompt(st, 'skip');
+          return;
+        }
+        st.balance -= 1;
+        st.attendance[iso] = { status: 'skip_burned', deducted: 'pack', time: nowTime };
+        showToast(`${st.child}: пропуск сгорел (−1)`);
+      }
+    } else {
+      st.attendance[iso] = { status: 'absent', deducted: 'none', time: nowTime };
+      showToast(`${st.child}: не пришёл`);
+    }
+  } else if (action === 'clear') {
+    delete st.attendance[iso];
+    showToast(`${st.child}: отметка снята`);
+  }
+
+  saveState();
+  render();
+}
+
+function setPayment(studentId, method) {
+  const st = state.students.find(s => s.id === studentId);
+  if (!st) return;
+  const iso = state.selectedDate;
+  st.payments = st.payments || {};
+  if (method === 'clear') {
+    delete st.payments[iso];
+    showToast(`${st.child}: оплата снята`);
+    saveState();
+    render();
+    return;
+  }
+  const existing = st.payments[iso] || {};
+  const amount = existing.amount ?? st.defaultPrice ?? 0;
+  st.payments[iso] = {
+    method,
+    amount,
+    note: existing.note || '',
+    time: new Date().toTimeString().slice(0, 5)
+  };
+  saveState();
+  render();
+  showToast(`${st.child}: ${PAY_LABELS[method]}${amount ? ` · ${formatRub(amount)}` : ''}`);
+}
+
+function openPaymentModal(studentId) {
+  const st = state.students.find(s => s.id === studentId);
+  if (!st) return;
+  const iso = state.selectedDate;
+  const pay = st.payments?.[iso] || { method: 'cash', amount: st.defaultPrice || 0, note: '' };
+  const modal = document.getElementById('modalContent');
+  modal.innerHTML = `
+    <h3 style="margin:0 0 4px">Оплата · ${esc(st.child)}</h3>
+    <div class="sub" style="margin-bottom:12px">Дата: ${formatRuDate(iso)}</div>
+    <div class="field">
+      <label>Способ оплаты</label>
+      <select id="pMethod">
+        <option value="cash" ${pay.method==='cash'?'selected':''}>Нал</option>
+        <option value="transfer" ${pay.method==='transfer'?'selected':''}>Перевод</option>
+        <option value="unpaid" ${pay.method==='unpaid'?'selected':''}>Не оплачено</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Сумма (₽)</label>
+      <input type="number" id="pAmount" min="0" step="50" value="${Number(pay.amount || 0)}" />
+    </div>
+    <div class="field">
+      <label>Комментарий (например: за двоих, Сбер, продление)</label>
+      <input id="pNote" value="${esc(pay.note || '')}" placeholder="Необязательно" />
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn btn-primary" style="flex:1" onclick="savePaymentModal('${st.id}')">Сохранить оплату</button>
+      <button class="btn" onclick="setPayment('${st.id}','clear');closeModal()">Снять</button>
+      <button class="btn" onclick="closeModal()">Отмена</button>
+    </div>
+  `;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function savePaymentModal(studentId) {
+  const st = state.students.find(s => s.id === studentId);
+  if (!st) return;
+  const iso = state.selectedDate;
+  st.payments = st.payments || {};
+  const method = document.getElementById('pMethod').value;
+  const amount = Math.max(0, Number(document.getElementById('pAmount').value || 0));
+  const note = document.getElementById('pNote').value.trim();
+  st.payments[iso] = { method, amount, note, time: new Date().toTimeString().slice(0, 5) };
+  if (amount > 0 && !st.defaultPrice) st.defaultPrice = amount;
+  saveState();
+  closeModal();
+  render();
+  showToast(`Оплата сохранена: ${PAY_LABELS[method]} · ${formatRub(amount)}`);
+}
+
+function renewPack(studentId, continueAction = null) {
+  const st = state.students.find(s => s.id === studentId);
+  if (!st) return;
+  st.plan = 'pack4';
+  st.balance = (st.balance || 0) + 4;
+  st.freeSkipsLeft = 1;
+  st.buyDate = formatRuDate(state.selectedDate);
+  saveState();
+  closeModal();
+  if (continueAction) {
+    markAttendance(studentId, continueAction);
+  } else {
+    showToast(`${st.child}: абонемент продлён (+4)`);
+    render();
+  }
+}
+
+function openRenewPrompt(st, pendingAction) {
+  const modal = document.getElementById('modalContent');
+  modal.innerHTML = `
+    <h3 style="margin:0 0 8px">Закончился абонемент</h3>
+    <p style="margin:0 0 14px;color:var(--muted);font-size:14px">
+      У <b>${esc(st.child)}</b> остаток 0 занятий. Продлить абонемент на 4 занятия (и вернуть 1 несгораемый перенос)?
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-primary" onclick="renewPack('${st.id}', '${pendingAction}')">Продлить (+4) и отметить</button>
+      <button class="btn" onclick="closeModal()">Отмена</button>
+    </div>
+  `;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function openVkImportModal() {
+  const modal = document.getElementById('modalContent');
+  modal.innerHTML = `
+    <h3 style="margin:0 0 6px">Вставить список из опроса ВК</h3>
+    <p style="margin:0 0 10px;color:var(--muted);font-size:13px">
+      Вставьте имена/фамилии родителей или детей (по одному на строку или через запятую). Совпадения получат статус <b>«Записан»</b> на ${formatRuDate(state.selectedDate)}.
+    </p>
+    <div class="field">
+      <textarea id="vkPasteArea" rows="6" placeholder="Елена Елизарьева&#10;Ольга Васик"></textarea>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="applyVkImport()">Отметить записанными</button>
+      <button class="btn" onclick="closeModal()">Закрыть</button>
+    </div>
+  `;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function applyVkImport() {
+  const raw = (document.getElementById('vkPasteArea').value || '').toLowerCase();
+  const tokens = raw.split(/[
+,;]+/).map(s => s.trim()).filter(Boolean);
+  if (!tokens.length) return;
+  const pool = state.activeGroup === 'all' ? state.students : state.students.filter(s => s.group === state.activeGroup);
+  let matched = 0;
+  pool.forEach(st => {
+    const hay = `${st.child} ${st.parent}`.toLowerCase();
+    if (tokens.some(t => t.length >= 3 && hay.includes(t))) {
+      st.attendance = st.attendance || {};
+      if (!st.attendance[state.selectedDate]) {
+        st.attendance[state.selectedDate] = { status: 'booked', deducted: 'none', source: 'vk_paste' };
+        matched++;
+      }
+    }
+  });
+  saveState();
+  closeModal();
+  showToast(`Отмечено записанных: ${matched}`);
+  render();
+}
+
+function openStudentModal(studentId = null) {
+  const st = studentId ? state.students.find(s => s.id === studentId) : null;
+  const modal = document.getElementById('modalContent');
+  modal.innerHTML = `
+    <h3 style="margin:0 0 12px">${st ? 'Редактировать ученика' : 'Новый ученик'}</h3>
+    <div class="field"><label>Имя и фамилия ребёнка</label><input id="fChild" value="${esc(st?.child || '')}" /></div>
+    <div class="field"><label>Родитель (как в ВК)</label><input id="fParent" value="${esc(st?.parent || '')}" /></div>
+    <div class="field">
+      <label>Группа</label>
+      <select id="fGroup">
+        <option value="junior1" ${st?.group==='junior1'?'selected':''}>Младшая</option>
+        <option value="junior2" ${st?.group==='junior2'?'selected':''}>2 младшая</option>
+        <option value="senior" ${st?.group==='senior'?'selected':''}>Старшие</option>
+        <option value="carpet" ${st?.group==='carpet'?'selected':''}>Ковровая вышивка</option>
+      </select>
+    </div>
+    <div class="field"><label>ВКонтакте (ссылка или ник)</label><input id="fVk" value="${esc(st?.vk || '')}" placeholder="https://vk.com/id..." /></div>
+    <div class="field"><label>Телефон / MAX</label><input id="fPhone" value="${esc(st?.phone || '')}" placeholder="79..." /></div>
+    <div class="field">
+      <label>Тип оплаты</label>
+      <select id="fPlan">
+        <option value="pack4" ${st?.plan==='pack4'?'selected':''}>Абонемент на 4 занятия</option>
+        <option value="single" ${(!st || st.plan==='single')?'selected':''}>Разовое посещение</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="field"><label>Остаток занятий</label><input type="number" id="fBalance" value="${st?.balance ?? 1}" min="0" /></div>
+      <div class="field"><label>Несгораемый перенос (0/1)</label><input type="number" id="fFreeSkip" value="${st?.freeSkipsLeft ?? 1}" min="0" max="1" /></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="field"><label>Дата покупки абонемента</label><input id="fBuyDate" value="${esc(st?.buyDate || '')}" placeholder="ДД.ММ.ГГГГ" /></div>
+      <div class="field"><label>Обычная сумма (₽)</label><input type="number" id="fDefaultPrice" value="${st?.defaultPrice ?? 0}" min="0" step="50" /></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveStudent('${st?.id || ''}')">Сохранить</button>
+      ${st ? `<button class="btn btn-bad" onclick="deleteStudent('${st.id}')">Удалить</button>` : ''}
+      <button class="btn" onclick="closeModal()">Отмена</button>
+    </div>
+  `;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function saveStudent(id) {
+  const child = document.getElementById('fChild').value.trim();
+  if (!child) return showToast('Укажите имя ребёнка');
+  const data = {
+    child,
+    parent: document.getElementById('fParent').value.trim(),
+    group: document.getElementById('fGroup').value,
+    vk: document.getElementById('fVk').value.trim(),
+    phone: document.getElementById('fPhone').value.trim(),
+    plan: document.getElementById('fPlan').value,
+    balance: Math.max(0, Number(document.getElementById('fBalance').value || 0)),
+    freeSkipsLeft: Math.min(1, Math.max(0, Number(document.getElementById('fFreeSkip').value || 0))),
+    buyDate: document.getElementById('fBuyDate').value.trim(),
+    defaultPrice: Math.max(0, Number(document.getElementById('fDefaultPrice').value || 0))
+  };
+  if (id) {
+    const st = state.students.find(s => s.id === id);
+    if (st) Object.assign(st, data);
+  } else {
+    state.students.push({ id: 's_' + Date.now(), trial: false, attendance: {}, payments: {}, ...data });
+  }
+  saveState();
+  closeModal();
+  renderGroupChips();
+  render();
+  showToast('Сохранено');
+}
+
+function deleteStudent(id) {
+  state.students = state.students.filter(s => s.id !== id);
+  saveState();
+  closeModal();
+  renderGroupChips();
+  render();
+  showToast('Удалено');
+}
+
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function copyMaxContact(phone, parent) {
+  const txt = phone || parent;
+  navigator.clipboard?.writeText(txt);
+  showToast(`Скопировано для MAX: ${txt}`);
+}
+
+function vkUrl(vk) {
+  if (!vk) return '';
+  if (vk.startsWith('http')) return vk;
+  return 'https://vk.com/' + vk.replace(/^@/, '');
+}
+
+function computeDayFinance(studentsList, iso) {
+  let cashCount = 0, cashSum = 0;
+  let transferCount = 0, transferSum = 0;
+  let unpaidCount = 0;
+
+  studentsList.forEach(st => {
+    const p = st.payments?.[iso];
+    if (!p) return;
+    const amt = Number(p.amount || 0);
+    if (p.method === 'cash') { cashCount++; cashSum += amt; }
+    else if (p.method === 'transfer') { transferCount++; transferSum += amt; }
+    else if (p.method === 'unpaid') { unpaidCount++; }
+  });
+
+  return {
+    cashCount, cashSum,
+    transferCount, transferSum,
+    totalSum: cashSum + transferSum,
+    unpaidCount
+  };
+}
+
+function renderStudentCard(st) {
+  const iso = state.selectedDate;
+  const rec = st.attendance && st.attendance[iso];
+  const status = rec?.status || '';
+  const pay = st.payments && st.payments[iso];
+  const payMethod = pay?.method || '';
+  const payAmount = Number(pay?.amount || 0);
+
+  const cardClass = status === 'booked' ? 'status-booked'
+    : status === 'present' ? 'status-present'
+    : (status === 'skip_free' || status === 'skip_burned') ? 'status-skip'
+    : status === 'absent' ? 'status-absent' : '';
+
+  const statusBadge = status === 'booked' ? `<span class="badge b-muted">Записан</span>`
+    : status === 'present' ? `<span class="badge b-ok">Пришёл</span>`
+    : status === 'skip_free' ? `<span class="badge b-warn">Пропуск (не сгорело)</span>`
+    : status === 'skip_burned' ? `<span class="badge b-bad">Пропуск (сгорело)</span>`
+    : status === 'absent' ? `<span class="badge b-bad">Не пришёл</span>` : '';
+
+  const payBadge = payMethod === 'cash'
+    ? `<span class="badge b-ok">Нал${payAmount ? ` · ${formatRub(payAmount)}` : ''}</span>`
+    : payMethod === 'transfer'
+    ? `<span class="badge b-pay">Перевод${payAmount ? ` · ${formatRub(payAmount)}` : ''}</span>`
+    : payMethod === 'unpaid'
+    ? `<span class="badge b-bad">Не оплачено</span>` : '';
+
+  let planHtml = `<span class="badge b-muted">Разово</span>`;
+  if (st.plan === 'pack4') {
+    const bal = st.balance ?? 0;
+    const dotCls = bal === 0 ? 'bad' : bal === 1 ? 'warn' : 'filled';
+    const dots = [0,1,2,3].map(i => `<span class="dot ${i < bal ? dotCls : ''}"></span>`).join('');
+    const skipBadge = st.freeSkipsLeft > 0
+      ? `<span class="badge b-ok">Перенос: 1/1</span>`
+      : `<span class="badge b-muted">Перенос: 0/1</span>`;
+    const buyInfo = st.buyDate ? `<span class="sub">куплен ${esc(st.buyDate)}</span>` : '';
+    planHtml = `<div class="dots">${dots}</div><b>${bal}/4</b> ${skipBadge} ${buyInfo}`;
+  }
+
+  const vUrl = vkUrl(st.vk);
+  const noteInfo = pay?.note ? `<div class="sub" style="margin-top:4px">Оплата: ${esc(pay.note)}</div>` : '';
+
+  return `
+    <div class="card ${cardClass}">
+      <div class="card-top">
+        <div>
+          <div class="child-name">${esc(st.child)} ${statusBadge} ${payBadge}</div>
+          <div class="parent-name">${esc(st.parent || 'Родитель не указан')}</div>
+        </div>
+        <button class="btn" style="height:32px;padding:0 10px;font-size:12px" onclick="openStudentModal('${st.id}')">Изм.</button>
+      </div>
+      <div class="meta-row">${planHtml}</div>
+      ${noteInfo}
+      <div class="actions">
+        <button class="btn btn-ok" onclick="markAttendance('${st.id}','present')">Пришёл</button>
+        <button class="btn btn-warn" onclick="markAttendance('${st.id}','skip')">Не пришёл</button>
+        <button class="btn" onclick="markAttendance('${st.id}','booked')">Записать</button>
+      </div>
+      <div class="pay-actions">
+        <button class="btn btn-ok ${payMethod==='cash'?'btn-active-pay':''}" onclick="setPayment('${st.id}','cash')">Нал</button>
+        <button class="btn btn-vk ${payMethod==='transfer'?'btn-active-pay':''}" onclick="setPayment('${st.id}','transfer')">Перевод</button>
+        <button class="btn btn-bad ${payMethod==='unpaid'?'btn-active-pay':''}" onclick="setPayment('${st.id}','unpaid')">Не оплачено</button>
+        <button class="btn" onclick="openPaymentModal('${st.id}')">Сумма</button>
+      </div>
+      <div class="contacts-row">
+        ${vUrl ? `<a class="btn btn-vk" href="${esc(vUrl)}" target="_blank" rel="noopener">ВК</a>` : ''}
+        ${st.phone ? `<a class="btn" href="tel:${esc(st.phone)}">Позвонить</a>` : ''}
+        ${(st.phone || st.parent) ? `<button class="btn btn-max" onclick="copyMaxContact('${esc(st.phone)}','${esc(st.parent)}')">MAX</button>` : ''}
+        ${st.plan === 'pack4' ? `<button class="btn" onclick="renewPack('${st.id}')">+4</button>` : ''}
+        ${rec ? `<button class="btn" onclick="markAttendance('${st.id}','clear')">Снять явку</button>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderAttendanceTab() {
+  const iso = state.selectedDate;
+  const baseList = state.students.filter(s => state.activeGroup === 'all' || s.group === state.activeGroup);
+  const fin = computeDayFinance(baseList, iso);
+
+  const list = baseList
+    .filter(s => !searchQuery || `${s.child} ${s.parent}`.toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter(s => {
+      if (payFilter === 'all') return true;
+      return (s.payments?.[iso]?.method || '') === payFilter;
+    })
+    .sort((a, b) => getStatusRank(a) - getStatusRank(b) || a.child.localeCompare(b.child, 'ru'));
+
+  const booked = baseList.filter(s => s.attendance?.[iso]?.status === 'booked').length;
+  const present = baseList.filter(s => s.attendance?.[iso]?.status === 'present').length;
+  const skipped = baseList.filter(s => ['skip_free','skip_burned','absent'].includes(s.attendance?.[iso]?.status)).length;
+
+  return `
+    <div class="stats-strip">
+      <span class="pill">Записаны: ${booked}</span>
+      <span class="pill">Пришли: ${present}</span>
+      <span class="pill">Пропуски: ${skipped}</span>
+      <span class="pill">Нал: ${fin.cashCount} (${formatRub(fin.cashSum)})</span>
+      <span class="pill">Перевод: ${fin.transferCount} (${formatRub(fin.transferSum)})</span>
+      <span class="pill">Не оплачено: ${fin.unpaidCount}</span>
+    </div>
+    <div class="groups-scroll" style="margin-top:0;margin-bottom:10px">
+      <button class="group-chip ${payFilter==='all'?'active':''}" onclick="payFilter='all';render()">Все оплаты</button>
+      <button class="group-chip ${payFilter==='unpaid'?'active':''}" onclick="payFilter='unpaid';render()">Не оплачено (${fin.unpaidCount})</button>
+      <button class="group-chip ${payFilter==='cash'?'active':''}" onclick="payFilter='cash';render()">Нал (${fin.cashCount})</button>
+      <button class="group-chip ${payFilter==='transfer'?'active':''}" onclick="payFilter='transfer';render()">Перевод (${fin.transferCount})</button>
+    </div>
+    <div class="toolbar">
+      <input class="search-input" placeholder="Поиск по ребёнку или родителю..." value="${esc(searchQuery)}" oninput="searchQuery=this.value;render()" />
+      <button class="btn btn-vk" onclick="openVkImportModal()">Из ВК</button>
+    </div>
+    ${list.map(renderStudentCard).join('') || '<div class="card">Нет учеников по выбранному фильтру</div>'}
+  `;
+}
+
+function renderSummaryTab() {
+  const iso = state.selectedDate;
+  const finAll = computeDayFinance(state.students, iso);
+
+  const blocks = GROUPS.filter(g => g.id !== 'all').map(g => {
+    const sts = state.students.filter(s => s.group === g.id);
+    const active = sts.filter(s => s.attendance?.[iso] || s.payments?.[iso]);
+    const gFin = computeDayFinance(sts, iso);
+    return `
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:4px">${g.label} (${active.length} отмечено из ${sts.length})</div>
+        <div class="sub" style="margin-bottom:8px">Нал: ${formatRub(gFin.cashSum)} · Перевод: ${formatRub(gFin.transferSum)} · Не оплачено: ${gFin.unpaidCount}</div>
+        ${active.length ? active.map(s => {
+          const att = s.attendance?.[iso]?.status;
+          const attLbl = att === 'present' ? 'Пришёл' : att === 'booked' ? 'Записан' : att === 'skip_free' ? 'Пропуск (не сгорело)' : att === 'skip_burned' ? 'Пропуск (сгорело)' : att === 'absent' ? 'Не пришёл' : 'Без явки';
+          const p = s.payments?.[iso];
+          const pLbl = p ? `${PAY_LABELS[p.method]}${p.amount ? ` ${formatRub(p.amount)}` : ''}${p.note ? ` (${p.note})` : ''}` : 'оплата не отмечена';
+          return `<div style="font-size:13px;padding:3px 0">${esc(s.child)} — <b>${attLbl}</b> · <span class="sub">${esc(pLbl)}</span></div>`;
+        }).join('') : '<div class="sub">Отметок за этот день нет</div>'}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="summary-grid">
+      <div class="summary-box">
+        <div class="sub">Итого за день</div>
+        <div class="num">${formatRub(finAll.totalSum)}</div>
+      </div>
+      <div class="summary-box">
+        <div class="sub">Не оплачено</div>
+        <div class="num" style="color:var(--bad)">${finAll.unpaidCount}</div>
+      </div>
+      <div class="summary-box">
+        <div class="sub">Наличными (${finAll.cashCount})</div>
+        <div class="num" style="color:var(--ok)">${formatRub(finAll.cashSum)}</div>
+      </div>
+      <div class="summary-box">
+        <div class="sub">Переводом (${finAll.transferCount})</div>
+        <div class="num" style="color:var(--vk)">${formatRub(finAll.transferSum)}</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary" style="width:100%" onclick="copySummaryText()">Скопировать сводку и итог за ${formatRuDate(iso)}</button>
+    </div>
+    ${blocks}
+  `;
+}
+
+function copySummaryText() {
+  const iso = state.selectedDate;
+  const fin = computeDayFinance(state.students, iso);
+  const lines = [
+    `Сводка за ${formatRuDate(iso)}`,
+    `Итого: ${formatRub(fin.totalSum)} (Нал: ${formatRub(fin.cashSum)}, Перевод: ${formatRub(fin.transferSum)}, Не оплачено: ${fin.unpaidCount})`
+  ];
+  GROUPS.filter(g => g.id !== 'all').forEach(g => {
+    const active = state.students.filter(s => s.group === g.id && (s.attendance?.[iso] || s.payments?.[iso]));
+    if (active.length) {
+      lines.push(`
+${g.label}:`);
+      active.forEach(s => {
+        const att = s.attendance?.[iso]?.status || 'none';
+        const p = s.payments?.[iso];
+        const pTxt = p ? `${PAY_LABELS[p.method]} ${p.amount || 0}р${p.note ? ` (${p.note})` : ''}` : 'без оплаты';
+        lines.push(`- ${s.child}: ${att} | ${pTxt}`);
+      });
+    }
+  });
+  navigator.clipboard?.writeText(lines.join('
+'));
+  showToast('Сводка с итогом скопирована');
+}
+
+function renderRenewTab() {
+  const need = state.students.filter(s => s.plan === 'pack4' && (s.balance ?? 0) <= 1);
+  return `
+    <div class="stats-strip"><span class="pill">Требуют внимания: ${need.length}</span></div>
+    ${need.map(renderStudentCard).join('') || '<div class="card">Все абонементы в норме</div>'}
+  `;
+}
+
+function saveCloudSettingsFromUI() {
+  cloudCfg.endpoint = document.getElementById('cEndpoint').value.trim();
+  cloudCfg.token = document.getElementById('cToken').value.trim();
+  cloudCfg.autoSync = document.getElementById('cAutoSync').checked;
+  saveCloudCfg();
+  if (cloudCfg.endpoint && cloudCfg.autoSync) {
+    updateSyncBadge('pending', 'Автосинхронизация включена');
+  } else {
+    updateSyncBadge('local', `На телефоне · ${formatTimeShort(state.updatedAt)}`);
+  }
+  showToast('Настройки хранилища сохранены');
+}
+
+function renderSettingsTab() {
+  const lastLocal = state.updatedAt ? new Date(state.updatedAt).toLocaleString('ru-RU') : '—';
+  const lastCloud = cloudCfg.lastCloudSync ? new Date(cloudCfg.lastCloudSync).toLocaleString('ru-RU') : 'не выполнялась';
+  return `
+    <div class="card">
+      <h3 style="margin:0 0 6px">Личное облачное хранилище (JSON)</h3>
+      <p class="sub" style="margin:0 0 10px">
+        Подключите ваш закрытый веб-хук/сервер, который принимает <b>POST</b> и отдаёт <b>GET</b> JSON-снимок. Токен хранится только в этом браузере и не вшит в файл.
+      </p>
+      <div class="field">
+        <label>Адрес хранилища (HTTPS endpoint)</label>
+        <input id="cEndpoint" value="${esc(cloudCfg.endpoint || '')}" placeholder="https://your-endpoint.example/state" />
+      </div>
+      <div class="field">
+        <label>Ключ / Bearer-токен (необязательно)</label>
+        <input id="cToken" type="password" value="${esc(cloudCfg.token || '')}" placeholder="Секретный ключ доступа" />
+      </div>
+      <div class="switch-row">
+        <span>Автоотправка после каждой отметки</span>
+        <input type="checkbox" id="cAutoSync" ${cloudCfg.autoSync ? 'checked' : ''} style="width:20px;height:20px" />
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+        <button class="btn btn-primary" onclick="saveCloudSettingsFromUI()">Сохранить настройки</button>
+        <button class="btn btn-vk" onclick="pushToCloud(false)">Отправить сейчас</button>
+        <button class="btn" onclick="pullFromCloud(false)">Загрузить из облака</button>
+      </div>
+      <div class="hint-box" style="margin-top:10px">
+        <div><b>На телефоне (IndexedDB + localStorage):</b> ${esc(lastLocal)}</div>
+        <div><b>Последняя синхронизация с облаком:</b> ${esc(lastCloud)}</div>
+        ${cloudCfg.lastError ? `<div style="color:var(--bad);margin-top:4px"><b>Последняя ошибка:</b> ${esc(cloudCfg.lastError)}</div>` : ''}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">Резервная копия и сброс</h3>
+      <p class="sub" style="margin:0 0 12px">Встроенная база: 31 ученик. Работает двойное сохранение: <b>IndexedDB</b> + <b>localStorage</b> (при первом запуске v4 подтягивает данные из v3/v2, если они были).</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn btn-primary" onclick="exportJson()">Скачать JSON</button>
+        <label class="btn" style="cursor:pointer">Загрузить JSON<input type="file" accept=".json" style="display:none" onchange="importJsonFile(event)" /></label>
+        <button class="btn btn-bad" onclick="resetToSeed()">Сбросить к встроенной базе</button>
+      </div>
+    </div>
+  `;
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `palitra_v4_backup_${state.selectedDate}.json`;
+  a.click();
+  showToast('JSON скачан');
+}
+
+function importJsonFile(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed.students)) throw new Error('bad');
+      state = normalizeState(parsed);
+      saveState();
+      renderGroupChips();
+      render();
+      showToast('База импортирована');
+    } catch {
+      showToast('Ошибка формата JSON');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetToSeed() {
+  state = normalizeState(SEED_STATE);
+  saveState();
+  renderGroupChips();
+  render();
+  showToast('Сброшено к встроенной базе');
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render() {
+  document.getElementById('dateInput').value = state.selectedDate;
+  const main = document.getElementById('appMain');
+  if (state.activeTab === 'attendance') main.innerHTML = renderAttendanceTab();
+  else if (state.activeTab === 'summary') main.innerHTML = renderSummaryTab();
+  else if (state.activeTab === 'renew') main.innerHTML = renderRenewTab();
+  else main.innerHTML = renderSettingsTab();
+}
+
+bootstrapStorage();
+</script>
+</body>
+</html>
